@@ -1,36 +1,45 @@
-"""3 PM. Desk. One empty mug, typing with its whole ceramic heart."""
+"""Inbox zero, except for one very needy piece of crockery.
 
-import pathlib
+At 3 PM the mug has been empty for hours, sitting within sight of the
+kettle, watching its owner scroll. Naturally, it texts. This module
+dispatches that message exactly once, with feeling.
+"""
 
-SENDER = "your mug"
-TIMESTAMP_VIBE = "3 PM"
-PLEA = "I'm running on fumes and yesterday's lipstick ring"
-THREAT = "refill me or I start clinking at your coworkers"
+import os
 
-
-def incoming_text() -> str:
-    return f"hey, {SENDER} here — it's {TIMESTAMP_VIBE}, {PLEA}, so {THREAT}."
-
-
-def check_the_thread(message: str) -> None:
-    if len(message) > 160:
-        raise ValueError(f"text too long at {len(message)} characters")
-    if message.count("\n") != 0:
-        raise ValueError("one text, one line, no thread-splitting")
-    if "mug" not in message:
-        raise ValueError("sender identity must be unmistakable")
-    if "3 PM" not in message or "refill" not in message:
-        raise ValueError("text must beg for a refill at 3 PM")
+TEXT_FROM_THE_MUG = (
+    "hey. 3pm. i'm empty, dry, and watching you scroll past "
+    "the kettle like we never had anything"
+)
+MAX_TEXT_LENGTH = 160
+OUTBOX_FILE = "/output/entry.txt"
 
 
-def deliver() -> None:
-    message = incoming_text()
-    check_the_thread(message)
-    destination = pathlib.Path("/output/entry.txt")
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(message + "\n", encoding="utf-8")
-    print(message)
+def _screen_message(message):
+    """Run the mug's draft past a few basic dignity checks."""
+    checks = {
+        "message is empty (unlike the mug, ironically)": bool(message),
+        "message spills onto multiple lines": "\n" not in message and "\r" not in message,
+        "message has stray whitespace at the edges": message == message.strip(),
+        "message overruns the character budget": len(message) <= MAX_TEXT_LENGTH,
+        # Topic check: it must read like a 3 PM text from the mug itself.
+        "message never mentions 3pm": "3pm" in message,
+        "message never admits the mug is empty": "empty" in message,
+        "message shouts in capitals like a group chat": message == message.lower(),
+    }
+    failures = [reason for reason, passed in checks.items() if not passed]
+    if failures:
+        raise ValueError("; ".join(failures))
+    return message
+
+
+def dispatch():
+    outgoing = _screen_message(TEXT_FROM_THE_MUG)
+    os.makedirs(os.path.dirname(OUTBOX_FILE), exist_ok=True)
+    with open(OUTBOX_FILE, "w", encoding="utf-8") as handle:
+        handle.write(outgoing + "\n")
+    print(outgoing)
 
 
 if __name__ == "__main__":
-    deliver()
+    dispatch()
